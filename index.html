@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة التحميل المشفرة - WEGOO</title>
+    <script src="crypto.js"></script>
+    <style>
+        body { font-family: Tahoma, Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 90vh; }
+        .container { max-width: 700px; width: 100%; background: #1e293b; padding: 25px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+        .login-box { max-width: 380px; width: 100%; background: #1e293b; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); text-align: center; }
+        h1 { text-align: center; color: #38bdf8; font-size: 22px; margin-bottom: 10px; }
+        .domain-badge { text-align: center; color: #38bdf8; font-family: monospace; font-size: 13px; margin-bottom: 15px; direction: ltr; }
+        .subtitle { text-align: center; color: #94a3b8; font-size: 13px; margin-bottom: 20px; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; box-sizing: border-box; font-size: 14px; }
+        input:focus { outline: none; border-color: #38bdf8; }
+        .btn-login { width: 100%; background: #0284c7; color: #fff; border: none; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer; margin-top: 10px; }
+        .btn-login:hover { background: #0369a1; }
+        .err-msg { color: #f87171; font-size: 13px; margin-top: 10px; display: none; }
+        .file-card { background: #334155; padding: 15px 20px; border-radius: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-right: 4px solid #10b981; }
+        .file-info h3 { margin: 0 0 5px 0; font-size: 16px; color: #fff; direction: ltr; text-align: right; }
+        .file-info p { margin: 0; font-size: 12px; color: #cbd5e1; }
+        .btn-download { background: #10b981; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; white-space: nowrap; }
+        .btn-download:hover { background: #059669; }
+        .btn-download:disabled { background: #64748b; cursor: wait; }
+        .btn-logout { background: #dc2626; color: #fff; border: none; padding: 6px 12px; border-radius: 5px; font-size: 12px; cursor: pointer; float: left; }
+        .empty { text-align: center; color: #94a3b8; padding: 20px; }
+    </style>
+</head>
+<body>
+
+<div id="loginSection" class="login-box">
+    <h1>🔐 تسجيل الدخول الإلزامي</h1>
+    <div class="domain-badge">custom-usbflashe</div>
+    <p style="font-size:12px; color:#94a3b8;">أدخل بيانات الاعتماد لفك تشفير الملفات وتحميلها</p>
+    <input type="text" id="username" placeholder="اسم المستخدم" autocomplete="off">
+    <input type="password" id="password" placeholder="كلمة المرور">
+    <button id="loginBtn" class="btn-login" onclick="unlockPortal()">دخول</button>
+    <div id="errorMsg" class="err-msg">❌ اسم المستخدم أو كلمة المرور غير صحيحة!</div>
+</div>
+
+<div id="mainSection" class="container" style="display: none;">
+    <button class="btn-logout" onclick="logout()">خروج</button>
+    <h1>📥 مركز التحميل المشفر</h1>
+    <div class="domain-badge">custom-usbflashe</div>
+    <div class="subtitle">آخر تحديث للموقع: 2026-12-10 14:38 | التشفير القياسي OpenSSL PBKDF2-SHA256</div>
+    <div class="file-card">
+        <div class="file-info">
+            <h3>USB_Module_Flashe.zip</h3>
+            <p>الحجم: 5.9M | مشفر بـ OpenSSL PBKDF2-SHA256 (متوافق مع التطبيق والمتصفح)</p>
+        </div>
+        <button class="btn-download" onclick="downloadAndDecrypt('encrypted_files/USB_Module_Flashe.zip.enc', 'USB_Module_Flashe.zip', this)">تحميل وفك التشفير</button>
+    </div>
+</div>
+<script>
+    var AUTH_TOKEN = "U2FsdGVkX1/N3xKYIV7N79eWpvoEwmat53/Fo3iqkraWLED/Dx7fWcpw5H9ZwQZJ";
+    function decryptOpenSslPbkdf2(encU8, secretKey) {
+if (encU8.length <= 16) throw new Error("Invalid file");
+var magic = String.fromCharCode(encU8[0],encU8[1],encU8[2],encU8[3],encU8[4],encU8[5],encU8[6],encU8[7]);
+if (magic !== "Salted__") throw new Error("Bad magic");
+var saltWA = CryptoJS.lib.WordArray.create(encU8.slice(8, 16));
+var cipherWA = CryptoJS.lib.WordArray.create(encU8.slice(16));
+var keyIv = CryptoJS.PBKDF2(secretKey, saltWA, { keySize: 12, iterations: 10000, hasher: CryptoJS.algo.SHA256 });
+var keyWA = CryptoJS.lib.WordArray.create(keyIv.words.slice(0, 8), 32);
+var ivWA = CryptoJS.lib.WordArray.create(keyIv.words.slice(8, 12), 16);
+var decWA = CryptoJS.AES.decrypt({ ciphertext: cipherWA }, keyWA, { iv: ivWA, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 });
+var words = decWA.words, sigBytes = decWA.sigBytes, u8 = new Uint8Array(sigBytes);
+for (var i = 0; i < sigBytes; i++) u8[i] = (words[i >>> 2] >>> (24 - (i % 4) * 8)) & 0xff;
+return u8;
+}
+function base64ToUint8(b64) {
+var bin = atob(b64), u8 = new Uint8Array(bin.length);
+for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+return u8;
+}
+function verifyKey(secretKey) {
+try {
+var decU8 = decryptOpenSslPbkdf2(base64ToUint8(AUTH_TOKEN), secretKey);
+var str = "";
+for (var i = 0; i < decU8.length; i++) str += String.fromCharCode(decU8[i]);
+return str === "AUTH_VERIFIED_OK";
+} catch (e) { return false; }
+}
+function showPortal() {
+document.getElementById("loginSection").style.display = "none";
+document.getElementById("mainSection").style.display = "block";
+}
+function logout() { sessionStorage.removeItem("portal_key"); location.reload(); }
+window.onload = function() {
+var savedKey = sessionStorage.getItem("portal_key");
+if (savedKey && verifyKey(savedKey)) showPortal();
+};
+function unlockPortal() {
+var btn = document.getElementById("loginBtn"), err = document.getElementById("errorMsg");
+err.style.display = "none"; btn.innerText = "جاري التحقق..."; btn.disabled = true;
+var u = document.getElementById("username").value.replace(/^\s+|\s+$/g, "");
+var p = document.getElementById("password").value.replace(/^\s+|\s+$/g, "");
+var combinedKey = u + ":" + p;
+setTimeout(function() {
+if (verifyKey(combinedKey)) { sessionStorage.setItem("portal_key", combinedKey); showPortal(); }
+else { err.style.display = "block"; btn.innerText = "دخول"; btn.disabled = false; }
+}, 50);
+}
+function downloadAndDecrypt(encUrl, originalName, btn) {
+var secretKey = sessionStorage.getItem("portal_key");
+if (!secretKey) { logout(); return; }
+var oldText = btn.innerText; btn.innerText = "جاري التحميل 0%..."; btn.disabled = true;
+var xhr = new XMLHttpRequest();
+xhr.open("GET", encUrl + "?t=" + new Date().getTime(), true);
+xhr.responseType = "arraybuffer";
+xhr.onprogress = function(e) {
+if (e.lengthComputable) btn.innerText = "جاري التحميل " + Math.round((e.loaded / e.total) * 100) + "%...";
+else btn.innerText = "تم تحميل " + (e.loaded / 1048576).toFixed(1) + " MB...";
+};
+xhr.onload = function() {
+if (xhr.status === 200) {
+btn.innerText = "جاري فك التشفير...";
+setTimeout(function() {
+try {
+var decU8 = decryptOpenSslPbkdf2(new Uint8Array(xhr.response), secretKey);
+var blob = new Blob([decU8], { type: "application/octet-stream" });
+var url = URL.createObjectURL(blob), a = document.createElement("a");
+a.style.display = "none"; a.href = url; a.download = originalName;
+document.body.appendChild(a); a.click();
+setTimeout(function() { document.body.removeChild(a); URL.revokeObjectURL(url); }, 2000);
+} catch (e) { alert("فشل فك التشفير: " + e.message); }
+btn.innerText = oldText; btn.disabled = false;
+}, 50);
+} else { alert("فشل تحميل الملف المشفر (HTTP " + xhr.status + ")"); btn.innerText = oldText; btn.disabled = false; }
+};
+xhr.onerror = function() { alert("خطأ في الاتصال بالشبكة أثناء التحميل."); btn.innerText = oldText; btn.disabled = false; };
+xhr.send();
+}
+</script>
+</body>
+</html>
